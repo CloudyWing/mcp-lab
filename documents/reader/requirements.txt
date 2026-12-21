@@ -38,7 +38,7 @@ h11==0.16.0
     #   uvicorn
 httpcore==1.0.9
     # via httpx
-httpx==0.28.1
+httpx==0.29.0
     # via
     #   -r requirements.in
     #   mcp
@@ -93,16 +93,16 @@ pydantic-settings==2.16.2
     # via mcp
 pyjwt==2.15.1
     # via mcp
-pymupdf==2.1
+pymupdf==2.3
     # via
     #   -r requirements.in
     #   pymupdf-layout
     #   pymupdf4llm
-pymupdf-layout==2.1
+pymupdf-layout==2.3
     # via
     #   pymupdf
     #   pymupdf4llm
-pymupdf4llm==2.1
+pymupdf4llm==2.3
     # via
     #   pymupdf
     #   pymupdf-layout
@@ -130,7 +130,7 @@ sse-starlette==3.6.0
     # via
     #   -r requirements.in
     #   mcp
-starlette==1.10.0
+starlette==1.11.0
     # via
     #   -r requirements.in
     #   mcp
@@ -154,7 +154,7 @@ typing-inspection==0.4.5
     #   mcp
     #   pydantic
     #   pydantic-settings
-uvicorn==0.54.0
+uvicorn==0.58.0
     # via
     #   -r requirements.in
     #   mcp
