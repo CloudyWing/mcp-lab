@@ -5,4 +5,5 @@ global using System.Text.RegularExpressions;
 global using CloudyWing.McpLab.Shared;
 global using CloudyWing.McpLab.Shared.Configuration;
 global using Microsoft.Data.SqlClient;
+global using ModelContextProtocol.AspNetCore;
 global using ModelContextProtocol.Server;

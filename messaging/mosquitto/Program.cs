@@ -15,7 +15,7 @@ builder.Services
             Version = "1.0.0"
         }
     )
-    .WithHttpTransport()
+    .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.StatefulForInitializeClients)
     .WithToolErrorFlag()
     .WithTools<MqttTools>();
 

@@ -10,4 +10,5 @@ global using CloudyWing.McpLab.Shared;
 global using CloudyWing.McpLab.Shared.Configuration;
 global using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 global using Microsoft.IdentityModel.Tokens;
+global using ModelContextProtocol.AspNetCore;
 global using ModelContextProtocol.Server;
