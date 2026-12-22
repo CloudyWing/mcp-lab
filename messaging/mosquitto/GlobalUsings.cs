@@ -7,5 +7,5 @@ global using CloudyWing.McpLab.Shared.Configuration;
 global using ModelContextProtocol.AspNetCore;
 global using ModelContextProtocol.Server;
 global using MQTTnet;
-global using MQTTnet.Client;
+global using MQTTnet.Formatter;
 global using MQTTnet.Protocol;

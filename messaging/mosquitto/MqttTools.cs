@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Runtime.InteropServices;
 using CloudyWing.McpLab.Shared.DotEnv;
 
 namespace CloudyWing.McpLab.Mosquitto;
@@ -146,7 +148,7 @@ public sealed class MqttTools {
             client.ApplicationMessageReceivedAsync += e => {
                 collector.Add(
                     e.ApplicationMessage.Topic,
-                    e.ApplicationMessage.PayloadSegment,
+                    ToSegment(e.ApplicationMessage.Payload),
                     (int)e.ApplicationMessage.QualityOfServiceLevel
                 );
                 tcs.TrySetResult(true);
@@ -177,6 +179,11 @@ public sealed class MqttTools {
         }
     }
 
+    private static ArraySegment<byte> ToSegment(ReadOnlySequence<byte> payload) =>
+        payload.IsSingleSegment && MemoryMarshal.TryGetArray(payload.First, out ArraySegment<byte> segment)
+            ? segment
+            : payload.ToArray();
+
     /// <summary>
     /// 取得 MQTT Broker 統計資訊（透過 $SYS topic）
     /// </summary>
@@ -193,7 +200,7 @@ public sealed class MqttTools {
 
             client.ApplicationMessageReceivedAsync += e => {
                 lock (syncRoot) {
-                    RecordStatus(stats, budget, e.ApplicationMessage.Topic, e.ApplicationMessage.PayloadSegment);
+                    RecordStatus(stats, budget, e.ApplicationMessage.Topic, ToSegment(e.ApplicationMessage.Payload));
                 }
 
                 return Task.CompletedTask;

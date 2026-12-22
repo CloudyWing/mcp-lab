@@ -44,10 +44,11 @@ public sealed class ConnectionRegistry : IConnectionStatusSource, IDisposable {
     /// </summary>
     public async Task<IMqttClient> ConnectAsync(string? connectionName) {
         ConnectionConfig cfg = Get(connectionName);
-        MqttFactory factory = new();
+        MqttClientFactory factory = new();
         IMqttClient client = factory.CreateMqttClient();
         MqttClientOptionsBuilder optBuilder = new MqttClientOptionsBuilder()
             .WithTcpServer(cfg.Host, cfg.Port)
+            .WithProtocolVersion(MqttProtocolVersion.V311)
             .WithTimeout(TimeSpan.FromSeconds(10))
             .WithKeepAlivePeriod(TimeSpan.FromSeconds(15));
 
@@ -64,7 +65,14 @@ public sealed class ConnectionRegistry : IConnectionStatusSource, IDisposable {
                 }
             });
         }
-        await client.ConnectAsync(optBuilder.Build(), CancellationToken.None);
+        MqttClientConnectResult result = await client.ConnectAsync(optBuilder.Build(), CancellationToken.None);
+
+        // MQTTnet reports a refused connection through the result code instead of throwing.
+        if (result.ResultCode != MqttClientConnectResultCode.Success) {
+            client.Dispose();
+            throw new InvalidOperationException($"Connecting with MQTT server failed ({result.ResultCode}).");
+        }
+
         return client;
     }
 
