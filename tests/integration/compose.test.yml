@@ -2,7 +2,7 @@
 # with the MCP stack). Credentials here are for throwaway test containers only.
 services:
   test-mssql:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2025-latest
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: Lab_Passw0rd!
@@ -16,7 +16,7 @@ services:
       - shared_net
 
   test-es:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
     environment:
       discovery.type: single-node
       xpack.security.enabled: "true"
@@ -34,7 +34,7 @@ services:
       - shared_net
 
   test-redis:
-    image: redis:7.4-alpine
+    image: redis:8.10-alpine
     # Port 6380 serves TLS with the self-signed certificate that run.py generates.
     command: ["redis-server", "--requirepass", "labpass", "--tls-port", "6380",
               "--tls-cert-file", "/certs/server.crt", "--tls-key-file", "/certs/server.key",
@@ -63,7 +63,7 @@ services:
       - shared_net
 
   test-rabbit:
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:4.4-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: lab
       RABBITMQ_DEFAULT_PASS: labpass
@@ -90,7 +90,7 @@ services:
 
   # Serves an OpenAPI spec for mcp-api-contract and discovery/JWKS documents for mcp-oidc.
   test-api:
-    image: python:3.12-slim
+    image: python:3.15-slim
     command: ["python", "-u", "/app/fake_api.py"]
     volumes:
       - ./tests/integration/fake_api.py:/app/fake_api.py:ro
