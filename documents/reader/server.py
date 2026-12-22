@@ -18,12 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from dotenv_watcher import DotEnvSnapshot, DotEnvWatcher
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.server import Settings as FastMCPSettings
+from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from response_budget import ResponseBudget, utf8_size
-
-FastMCPSettings.model_config["env_file"] = None
 
 MOUNT_ROOT = Path("/host_root").resolve()
 RAW_HOST_MOUNT_ROOT = os.environ.get("DOCUMENT_HOST_MOUNT_ROOT", "/").strip()
@@ -54,28 +51,26 @@ def _is_error_payload(text: str) -> bool:
     return isinstance(payload, dict) and bool(payload.get("error"))
 
 
-class ReaderMCP(FastMCP):
-    """FastMCP that also sets the MCP isError flag when a tool result reports an error."""
+class ReaderMCP(MCPServer):
+    """MCPServer that also sets the MCP isError flag when a tool result reports an error."""
 
-    async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
-        result = await super().call_tool(name, arguments)
-        content, structured = result if isinstance(result, tuple) else (result, None)
+    async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
+        result = await super().call_tool(name, arguments, context)
 
-        if isinstance(content, dict):
+        if not isinstance(result, CallToolResult):
             return result
 
-        blocks = list(content)
+        blocks = result.content
         if len(blocks) == 1 and isinstance(blocks[0], TextContent) and _is_error_payload(blocks[0].text):
-            return CallToolResult(content=blocks, structuredContent=structured, isError=True)
+            result.is_error = True
 
         return result
 
 
-mcp = ReaderMCP(
-    "mcp-reader",
-    host="0.0.0.0",
-    port=int(os.environ.get("PORT", 8080)),
-)
+HTTP_HOST = "0.0.0.0"
+HTTP_PORT = int(os.environ.get("PORT", 8080))
+
+mcp = ReaderMCP("mcp-reader")
 
 
 def _normalize_mount_root(raw_root: str) -> str:
@@ -417,7 +412,7 @@ def _min_png_size(width_px: int, height_px: int) -> int:
     return _PNG_FIXED_BYTES + raw_bytes // _DEFLATE_MAX_RATIO
 
 
-# FastMCP 1.30.0 的 Tool.run 在事件迴圈執行緒直接呼叫同步工具函式；鎖在直接呼叫與 thread pool 兩種執行緒模型下都能序列化解析。
+# MCPServer 在 worker thread 執行同步工具函式，多個呼叫會並行；以鎖序列化文件解析。
 _PARSE_LOCK = threading.Lock()
 
 
@@ -1054,7 +1049,7 @@ if __name__ == "__main__":
 
     _WATCHER.start()
     uvicorn.run(
-        AccessTokenMiddleware(mcp.streamable_http_app()),
-        host=mcp.settings.host,
-        port=mcp.settings.port,
+        AccessTokenMiddleware(mcp.streamable_http_app(host=HTTP_HOST)),
+        host=HTTP_HOST,
+        port=HTTP_PORT,
     )

@@ -11,7 +11,7 @@ from unittest import mock
 
 
 def _load_server_module():
-    class FakeFastMCP:
+    class FakeMCPServer:
         def __init__(self, *args, **kwargs):
             pass
 
@@ -24,7 +24,7 @@ def _load_server_module():
         def run(self, *args, **kwargs):
             pass
 
-        async def call_tool(self, name, arguments):
+        async def call_tool(self, name, arguments, context=None):
             return self.next_result
 
         def custom_route(self, *args, **kwargs):
@@ -35,11 +35,7 @@ def _load_server_module():
 
     mcp_module = types.ModuleType("mcp")
     server_module = types.ModuleType("mcp.server")
-    fastmcp_module = types.ModuleType("mcp.server.fastmcp")
-    fastmcp_server_module = types.ModuleType("mcp.server.fastmcp.server")
-
-    class FakeSettings:
-        model_config = {"env_file": ".env"}
+    mcpserver_module = types.ModuleType("mcp.server.mcpserver")
 
     class FakeModel:
         def __init__(self, **fields):
@@ -49,14 +45,12 @@ def _load_server_module():
     types_module.CallToolResult = type("CallToolResult", (FakeModel,), {})
     types_module.TextContent = type("TextContent", (FakeModel,), {})
 
-    fastmcp_module.FastMCP = FakeFastMCP
-    fastmcp_server_module.Settings = FakeSettings
-    server_module.fastmcp = fastmcp_module
+    mcpserver_module.MCPServer = FakeMCPServer
+    server_module.mcpserver = mcpserver_module
     mcp_module.server = server_module
     sys.modules.setdefault("mcp", mcp_module)
     sys.modules.setdefault("mcp.server", server_module)
-    sys.modules.setdefault("mcp.server.fastmcp", fastmcp_module)
-    sys.modules.setdefault("mcp.server.fastmcp.server", fastmcp_server_module)
+    sys.modules.setdefault("mcp.server.mcpserver", mcpserver_module)
     sys.modules.setdefault("mcp.types", types_module)
 
     if "chardet" not in sys.modules:
@@ -294,20 +288,26 @@ class ConfigStatusTests(unittest.TestCase):
 class ToolErrorFlagTests(unittest.TestCase):
     def _call(self, text):
         block = server.TextContent(type="text", text=text)
-        server.mcp.next_result = ([block], {"result": text})
+        server.mcp.next_result = server.CallToolResult(
+            content=[block],
+            structured_content={"result": text},
+            is_error=False,
+        )
         return asyncio.run(server.mcp.call_tool("read_document", {}))
 
     def test_error_payload_sets_is_error_and_keeps_content(self):
         result = self._call('{"error": "File not found: x.pdf"}')
         self.assertIsInstance(result, server.CallToolResult)
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertEqual(result.content[0].text, '{"error": "File not found: x.pdf"}')
-        self.assertEqual(result.structuredContent, {"result": '{"error": "File not found: x.pdf"}'})
+        self.assertEqual(result.structured_content, {"result": '{"error": "File not found: x.pdf"}'})
 
     def test_success_payload_is_returned_unchanged(self):
         for text in ('{"type": "text", "content": "error"}', '{"error": ""}', "[]", "not json"):
             with self.subTest(text=text):
-                self.assertIsInstance(self._call(text), tuple)
+                result = self._call(text)
+                self.assertIs(result, server.mcp.next_result)
+                self.assertFalse(result.is_error)
 
 
 class FakeWorksheet:

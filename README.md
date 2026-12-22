@@ -348,7 +348,7 @@ Tool 回應會遮罩常見機密片段，例如 password、token、secret、API 
 
 ## Healthcheck
 
-.NET MCP 服務提供 `/health` endpoint，Docker Compose healthcheck 會檢查 HTTP 200，而不是只檢查 TCP port 是否開啟。`mcp-reader` 使用 Python FastMCP，仍維持 TCP healthcheck。
+.NET MCP 服務提供 `/health` endpoint，Docker Compose healthcheck 會檢查 HTTP 200，而不是只檢查 TCP port 是否開啟。`mcp-reader` 使用 Python MCP SDK 的 MCPServer，仍維持 TCP healthcheck。
 
 ## API Contract / Drift 服務
 
